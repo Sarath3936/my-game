@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🎮 MakeCode Game Arcade</title>
+  <style>
+    /* ── RESET & BASE ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0d1a;
+      --panel:     #13132b;
+      --card:      #1a1a35;
+      --border:    #2a2a55;
+      --accent:    #7c3aed;
+      --accent2:   #06b6d4;
+      --accent3:   #f59e0b;
+      --green:     #10b981;
+      --red:       #ef4444;
+      --text:      #e2e8f0;
+      --muted:     #94a3b8;
+      --glow:      0 0 20px rgba(124,58,237,.5);
+      --glow2:     0 0 20px rgba(6,182,212,.4);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── ANIMATED BG ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124,58,237,.15) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 90%, rgba(6,182,212,.12) 0%, transparent 60%);
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: rgba(19,19,43,.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 100;
+      padding: 0 2rem;
+    }
+    .header-inner {
+      max-width: 1400px; margin: auto;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 1rem;
+    }
+    .logo {
+      display: flex; align-items: center; gap: .6rem;
+      font-size: 1.35rem; font-weight: 800; white-space: nowrap;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .logo-icon { font-size: 1.6rem; filter: drop-shadow(0 0 8px var(--accent)); }
+
+    nav { display: flex; gap: .4rem; }
+    nav button {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 8px;
+      padding: .45rem 1rem; font-size: .9rem; cursor: pointer;
+      transition: all .2s;
+    }
+    nav button:hover, nav button.active {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff; box-shadow: var(--glow);
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main { max-width: 1400px; margin: auto; padding: 2rem; }
+
+    /* ── VIEWS ── */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ── HERO UPLOAD ── */
+    .hero {
+      text-align: center; padding: 3rem 1rem 2rem;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 900; line-height: 1.15; margin-bottom: .75rem;
+      background: linear-gradient(135deg, #fff 30%, var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p { color: var(--muted); font-size: 1.1rem; max-width: 540px; margin: auto; }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-area {
+      max-width: 680px; margin: 2.5rem auto;
+      border: 2px dashed var(--border); border-radius: 20px;
+      padding: 3rem 2rem; text-align: center; cursor: pointer;
+      background: var(--card);
+      transition: all .3s; position: relative;
+    }
+    .upload-area:hover, .upload-area.drag { border-color: var(--accent); box-shadow: var(--glow); background: rgba(124,58,237,.08); }
+    .upload-area input[type=file] { position: absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+    .upload-icon { font-size: 4rem; margin-bottom: 1rem; display: block; filter: drop-shadow(0 0 12px var(--accent2)); }
+    .upload-area h2 { font-size: 1.4rem; margin-bottom: .5rem; }
+    .upload-area p { color: var(--muted); font-size: .95rem; }
+    .file-types {
+      display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; margin-top: 1.2rem;
+    }
+    .badge {
+      background: rgba(124,58,237,.2); border: 1px solid var(--accent);
+      color: var(--accent2); border-radius: 999px; padding: .2rem .7rem; font-size: .78rem; font-weight: 600;
+    }
+
+    /* ── URL INPUT ── */
+    .url-section { max-width: 680px; margin: 0 auto 2rem; }
+    .url-section label { display: block; color: var(--muted); font-size: .9rem; margin-bottom: .5rem; }
+    .url-row { display: flex; gap: .6rem; }
+    .url-row input {
+      flex: 1; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: .7rem 1rem; color: var(--text); font-size: .95rem;
+      outline: none; transition: border-color .2s;
+    }
+    .url-row input:focus { border-color: var(--accent); box-shadow: var(--glow); }
+    .url-row input::placeholder { color: var(--muted); }
+    .btn {
+      background: linear-gradient(135deg, var(--accent), #6d28d9);
+      color: #fff; border: none; border-radius: 10px;
+      padding: .7rem 1.4rem; font-size: .95rem; font-weight: 700;
+      cursor: pointer; transition: all .2s; white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: var(--glow); }
+    .btn.cyan { background: linear-gradient(135deg, var(--accent2), #0891b2); }
+    .btn.cyan:hover { box-shadow: var(--glow2); }
+    .btn.green { background: linear-gradient(135deg, var(--green), #059669); }
+    .btn.red   { background: linear-gradient(135deg, var(--red),  #dc2626); }
+
+    /* ── GAME GRID ── */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.5rem; flex-wrap: wrap; gap: .5rem;
+    }
+    .section-header h2 { font-size: 1.5rem; font-weight: 800; }
+    .count-badge {
+      background: var(--accent); color: #fff; border-radius: 999px;
+      padding: .2rem .65rem; font-size: .8rem; font-weight: 700;
+    }
+
+    .search-bar {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: .55rem 1rem; color: var(--text); font-size: .95rem;
+      outline: none; width: 220px; transition: border-color .2s;
+    }
+    .search-bar:focus { border-color: var(--accent); }
+    .search-bar::placeholder { color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .game-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; transition: all .25s; cursor: pointer;
+      display: flex; flex-direction: column;
+    }
+    .game-card:hover { border-color: var(--accent); transform: translateY(-4px); box-shadow: var(--glow); }
+
+    .card-thumb {
+      height: 140px; display: flex; align-items: center; justify-content: center;
+      font-size: 4rem; position: relative;
+      background: linear-gradient(135deg, rgba(124,58,237,.15), rgba(6,182,212,.1));
+    }
+    .card-thumb .type-tag {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(0,0,0,.55); backdrop-filter: blur(6px);
+      border: 1px solid var(--border); border-radius: 6px;
+      font-size: .7rem; font-weight: 700; padding: .15rem .45rem; color: var(--accent2);
+    }
+
+    .card-body { padding: 1rem; flex: 1; display: flex; flex-direction: column; gap: .4rem; }
+    .card-title { font-size: 1rem; font-weight: 700; }
+    .card-meta { color: var(--muted); font-size: .8rem; }
+    .card-actions { display: flex; gap: .5rem; margin-top: auto; padding-top: .75rem; }
+    .card-actions button { flex: 1; padding: .45rem; border-radius: 8px; font-size: .82rem; font-weight: 600; border: none; cursor: pointer; transition: all .2s; }
+    .play-btn { background: var(--accent); color: #fff; }
+    .play-btn:hover { box-shadow: var(--glow); }
+    .del-btn  { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3) !important; }
+    .del-btn:hover  { background: var(--red); color: #fff; }
+
+    .empty-state {
+      grid-column: 1/-1; text-align: center; padding: 4rem 2rem;
+      color: var(--muted);
+    }
+    .empty-state .empty-icon { font-size: 4rem; margin-bottom: 1rem; }
+    .empty-state p { font-size: 1.05rem; }
+
+    /* ── PLAYER VIEW ── */
+    .player-header {
+      display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+    }
+    .player-header h2 { font-size: 1.4rem; font-weight: 800; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .player-wrap {
+      background: #000; border-radius: 16px; border: 2px solid var(--border);
+      overflow: hidden; position: relative;
+      box-shadow: 0 0 40px rgba(124,58,237,.3);
+    }
+    #game-frame {
+      width: 100%; height: 75vh; min-height: 480px;
+      border: none; display: block; background: #000;
+    }
+
+    .player-info {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem; margin-top: 1.5rem;
+    }
+    .info-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1rem;
+    }
+    .info-card label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: .3rem; }
+    .info-card span { font-weight: 600; font-size: .95rem; }
+
+    /* ── ABOUT VIEW ── */
+    .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 2rem; }
+    .about-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem;
+    }
+    .about-card .icon { font-size: 2.5rem; margin-bottom: 1rem; }
+    .about-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: .5rem; }
+    .about-card p { color: var(--muted); font-size: .9rem; line-height: 1.6; }
+    .steps { list-style: none; counter-reset: steps; }
+    .steps li { counter-increment: steps; display: flex; gap: .8rem; align-items: flex-start; margin-bottom: .75rem; }
+    .steps li::before {
+      content: counter(steps); min-width: 28px; height: 28px;
+      background: var(--accent); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .82rem; font-weight: 700; flex-shrink: 0;
+    }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: .9rem 1.4rem;
+      display: flex; align-items: center; gap: .7rem;
+      font-size: .92rem; font-weight: 600;
+      box-shadow: 0 8px 30px rgba(0,0,0,.4);
+      transform: translateY(120px); opacity: 0;
+      transition: all .4s cubic-bezier(.34,1.56,.64,1);
+      max-width: 340px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { border-color: var(--green); }
+    #toast.error   { border-color: var(--red); }
+    #toast.info    { border-color: var(--accent2); }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.7);
+      backdrop-filter: blur(6px); z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity .25s;
+      padding: 1rem;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 20px; padding: 2rem; max-width: 480px; width: 100%;
+      transform: scale(.9); transition: transform .25s;
+    }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .modal h3 { font-size: 1.25rem; font-weight: 800; margin-bottom: 1rem; }
+    .modal input {
+      width: 100%; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: .7rem 1rem; color: var(--text);
+      font-size: .95rem; outline: none; margin-bottom: 1rem;
+    }
+    .modal input:focus { border-color: var(--accent); }
+    .modal-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    @media (max-width: 600px) {
+      main { padding: 1rem; }
+      .header-inner { padding: 0; }
+      nav button { padding: .4rem .6rem; font-size: .8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">🕹️</span>
+      <span>CodePlay Arcade</span>
+    </div>
+    <nav>
+      <button class="active" onclick="showView('upload')">⬆️ Upload</button>
+      <button onclick="showView('library')">🎮 Library</button>
+      <button onclick="showView('about')">❓ How It Works</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════ MAIN ══════════════════════════════════ -->
+<main>
+
+  <!-- ─── UPLOAD VIEW ─── -->
+  <div class="view active" id="view-upload">
+    <div class="hero">
+      <h1>Turn Your Code<br/>Into a Playable Game</h1>
+      <p>Upload your MakeCode file or any HTML/JS game file and play it instantly in your browser — no installs needed.</p>
+    </div>
+
+    <!-- Drop Zone -->
+    <div class="upload-area" id="drop-zone">
+      <input type="file" id="file-input" accept=".html,.htm,.js,.json,.uf2,.hex,.png,.ts" multiple />
+      <span class="upload-icon">📂</span>
+      <h2>Drag & Drop Your Game File</h2>
+      <p>or click to browse your computer</p>
+      <div class="file-types">
+        <span class="badge">.html</span>
+        <span class="badge">.js</span>
+        <span class="badge">.json</span>
+        <span class="badge">.uf2 (MakeCode)</span>
+        <span class="badge">.hex (micro:bit)</span>
+        <span class="badge">.ts</span>
+        <span class="badge">.png (MakeCode)</span>
+      </div>
+    </div>
+
+    <!-- MakeCode Share URL -->
+    <div class="url-section">
+      <label>🔗 Or paste a MakeCode Share URL / any playable URL</label>
+      <div class="url-row">
+        <input type="text" id="url-input" placeholder="https://makecode.com/_... or https://makecode.microbit.org/..." />
+        <button class="btn cyan" onclick="addFromURL()">Add Game</button>
+      </div>
+    </div>
+
+    <!-- Quick Demo games -->
+    <div class="url-section">
+      <label>⚡ Quick Demo — load a sample game instantly</label>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.4rem;">
+        <button class="btn" onclick="loadDemo('snake')">🐍 Snake</button>
+        <button class="btn cyan" onclick="loadDemo('breakout')">🧱 Breakout</button>
+        <button class="btn green" onclick="loadDemo('pong')">🏓 Pong</button>
+        <button class="btn" style="background:linear-gradient(135deg,#f59e0b,#d97706);" onclick="loadDemo('tetris')">🧩 Tetris</button>
+        <button class="btn" style="background:linear-gradient(135deg,#ec4899,#db2777);" onclick="loadDemo('flappy')">🐦 Flappy Bird</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── LIBRARY VIEW ─── -->
+  <div class="view" id="view-library">
+    <div class="section-header">
+      <div style="display:flex;align-items:center;gap:.7rem;">
+        <h2>🎮 My Game Library</h2>
+        <span class="count-badge" id="game-count">0</span>
+      </div>
+      <input class="search-bar" type="text" id="search" placeholder="🔍 Search games…" oninput="renderLibrary()" />
+    </div>
+    <div class="grid" id="game-grid"></div>
+  </div>
+
+  <!-- ─── PLAYER VIEW ─── -->
+  <div class="view" id="view-player">
+    <div class="player-header">
+      <button class="btn" onclick="showView('library')" style="padding:.5rem .9rem;">◀ Back</button>
+      <h2 id="player-title">Game</h2>
+      <button class="btn green" onclick="reloadFrame()">🔄 Restart</button>
+      <button class="btn" onclick="fullscreenFrame()" style="background:linear-gradient(135deg,#f59e0b,#d97706);">⛶ Fullscreen</button>
+    </div>
+    <div class="player-wrap">
+      <iframe id="game-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-modals" allowfullscreen></iframe>
+    </div>
+    <div class="player-info">
+      <div class="info-card"><label>Game Name</label><span id="info-name">—</span></div>
+      <div class="info-card"><label>Type</label><span id="info-type">—</span></div>
+      <div class="info-card"><label>Added On</label><span id="info-date">—</span></div>
+      <div class="info-card"><label>Controls</label><span id="info-ctrl">Keyboard / Touch</span></div>
+    </div>
+  </div>
+
+  <!-- ─── ABOUT VIEW ─── -->
+  <div class="view" id="view-about">
+    <div style="text-align:center;padding:2rem 0 1rem;">
+      <h1 style="font-size:2.2rem;font-weight:900;margin-bottom:.5rem;">How It Works</h1>
+      <p style="color:var(--muted);font-size:1.05rem;">Everything runs locally in your browser — no server, no signup, no limits.</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-card">
+        <div class="icon">📋</div>
+        <h3>Supported File Types</h3>
+        <p style="margin-bottom:.8rem;">Upload any of these game files:</p>
+        <div class="file-types" style="justify-content:flex-start;flex-direction:column;gap:.4rem;">
+          <div>🟣 <strong>.html / .htm</strong> — Full HTML5 games run directly</div>
+          <div>🟡 <strong>.js</strong> — JavaScript games wrapped & executed</div>
+          <div>🔵 <strong>.ts / .json</strong> — MakeCode project files (displayed & linked)</div>
+          <div>🟠 <strong>.uf2 / .hex</strong> — MakeCode device exports (opens emulator)</div>
+          <div>🟢 <strong>URLs</strong> — MakeCode share links & web games embedded</div>
+        </div>
+      </div>
+      <div class="about-card">
+        <div class="icon">🚀</div>
+        <h3>How to Play</h3>
+        <ul class="steps">
+          <li><span>Go to <strong>Upload</strong> and drag your file or paste a MakeCode share URL.</span></li>
+          <li><span>Name your game and click <strong>Save to Library</strong>.</span></li>
+          <li><span>Open <strong>Library</strong>, find your game, and hit <strong>▶ Play</strong>.</span></li>
+          <li><span>The game loads instantly in the built-in player — no download needed!</span></li>
+        </ul>
+      </div>
+      <div class="about-card">
+        <div class="icon">🔒</div>
+        <h3>100% Private & Local</h3>
+        <p>All your games are stored in your browser's <strong>localStorage</strong>. Nothing is uploaded to any server. Your games stay on your device forever (until you clear browser data).</p>
+      </div>
+      <div class="about-card">
+        <div class="icon">🎮</div>
+        <h3>MakeCode Tips</h3>
+        <p>For <strong>MakeCode Arcade</strong>: share your project, copy the share link, and paste it here.<br/><br/>For <strong>micro:bit</strong>: download the <code>.hex</code> file and upload it — it will open in the official micro:bit simulator automatically.</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ─── NAME MODAL ─── -->
+<div class="modal-overlay" id="name-modal">
+  <div class="modal">
+    <h3>🎮 Name Your Game</h3>
+    <input type="text" id="game-name-input" placeholder="My Awesome Game" maxlength="40" />
+    <div style="margin-bottom:1rem;">
+      <label style="color:var(--muted);font-size:.85rem;">Choose an emoji icon</label>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem;" id="emoji-picker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" style="background:var(--card);color:var(--muted);border:1px solid var(--border);" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="confirmSave()">💾 Save to Library</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TOAST ─── -->
+<div id="toast">
+  <span id="toast-icon">✅</span>
+  <span id="toast-msg">Done!</span>
+</div>
+
+<!-- ════════════════════════════════ SCRIPT ════════════════════════════════ -->
+<script>
+/* ── STATE ── */
+let games = JSON.parse(localStorage.getItem('cpa_games') || '[]');
+let pendingGame = null;
+
+const EMOJIS = ['🎮','🕹️','🐍','🧱','🏓','🧩','🐦','🚀','⭐','🔥','💎','🎯','👾','🤖','🌍','🏆','⚔️','🎲','🌈','🐉'];
+
+/* ── HELPERS ── */
+function saveGames() { localStorage.setItem('cpa_games', JSON.stringify(games)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function fmtDate(ts) { return new Date(ts).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}); }
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  const idx = {upload:0,library:1,about:2}[name];
+  document.querySelectorAll('nav button')[idx]?.classList.add('active');
+  if (name === 'library') renderLibrary();
+  if (name !== 'player') {
+    const f = document.getElementById('game-frame');
+    f.src = 'about:blank';
+  }
+}
+
+function toast(msg, type='success', icon='✅') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  document.getElementById('toast-icon').textContent = icon;
+  t.className = 'show ' + type;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = '', 3200);
+}
+
+/* ── UPLOAD / DROP ZONE ── */
+const dropZone   = document.getElementById('drop-zone');
+const fileInput  = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+function handleFiles(fileList) {
+  [...fileList].forEach(file => {
+    const ext = file.name.split('.').pop().toLowerCase();
+    const reader = new FileReader();
+
+    if (['html','htm'].includes(ext)) {
+      reader.onload = e => openNameModal({ type:'html', content: e.target.result, filename: file.name });
+      reader.readAsText(file);
+    } else if (ext === 'js') {
+      reader.onload = e => openNameModal({ type:'js', content: e.target.result, filename: file.name });
+      reader.readAsText(file);
+    } else if (ext === 'json') {
+      reader.onload = e => {
+        let data; try { data = JSON.parse(e.target.result); } catch(err) { data = {}; }
+        openNameModal({ type:'json', content: e.target.result, meta: data, filename: file.name });
+      };
+      reader.readAsText(file);
+    } else if (['uf2','hex'].includes(ext)) {
+      reader.onload = e => openNameModal({
+        type: ext,
+        content: e.target.result,
+        filename: file.name,
+        // For micro:bit hex: open in online simulator
+        embedUrl: ext === 'hex'
+          ? 'https://python.microbit.org/v/3'
+          : 'https://arcade.makecode.com/'
+      });
+      reader.readAsDataURL(file);
+    } else if (ext === 'ts') {
+      reader.onload = e => openNameModal({ type:'ts', content: e.target.result, filename: file.name });
+      reader.readAsText(file);
+    } else if (ext === 'png') {
+      reader.onload = e => openNameModal({ type:'png', content: e.target.result, filename: file.name });
+      reader.readAsDataURL(file);
+    } else {
+      toast('Unsupported file type: .' + ext, 'error', '❌');
+    }
+  });
+}
+
+/* ── URL ── */
+function addFromURL() {
+  const raw = document.getElementById('url-input').value.trim();
+  if (!raw) { toast('Please enter a URL', 'error', '❌'); return; }
+  let url = raw;
+  // Auto-convert MakeCode share URLs to embed URLs
+  url = convertToEmbedURL(url);
+  openNameModal({ type:'url', embedUrl: url, filename: raw });
+}
+
+function convertToEmbedURL(url) {
+  // makecode.com/_XXXX → embed
+  const mcShare = url.match(/^https?:\/\/makecode\.com\/(_[A-Za-z0-9_-]+)$/);
+  if (mcShare) return `https://makecode.com/--run#${mcShare[1]}`;
+  // arcade.makecode.com/XXXXX
+  const arcadeShare = url.match(/^https?:\/\/arcade\.makecode\.com\/([A-Za-z0-9_-]+)$/);
+  if (arcadeShare) return `https://arcade.makecode.com/--run#${arcadeShare[1]}`;
+  // microbit share
+  const mbShare = url.match(/^https?:\/\/makecode\.microbit\.org\/([A-Za-z0-9_-]+)$/);
+  if (mbShare) return `https://makecode.microbit.org/--run#${mbShare[1]}`;
+  return url; // use as-is
+}
+
+/* ── DEMO GAMES ── */
+function loadDemo(name) {
+  const demos = {
+    snake:   { type:'html', filename:'Snake.html',   content: snakeHTML() },
+    breakout:{ type:'html', filename:'Breakout.html', content: breakoutHTML() },
+    pong:    { type:'html', filename:'Pong.html',     content: pongHTML() },
+    tetris:  { type:'html', filename:'Tetris.html',   content: tetrisHTML() },
+    flappy:  { type:'html', filename:'FlappyBird.html', content: flappyHTML() }
+  };
+  openNameModal(demos[name]);
+}
+
+/* ── MODAL ── */
+function openNameModal(game) {
+  pendingGame = game;
+  const inp = document.getElementById('game-name-input');
+  inp.value = pendingGame.filename
+    ? pendingGame.filename.replace(/\.[^.]+$/, '').replace(/[-_]/g,' ')
+    : 'My Game';
+  // Emoji picker
+  const ep = document.getElementById('emoji-picker');
+  ep.innerHTML = '';
+  let chosen = EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+  EMOJIS.forEach(em => {
+    const btn = document.createElement('button');
+    btn.textContent = em;
+    btn.style.cssText = `font-size:1.3rem;background:var(--card);border:2px solid var(--border);border-radius:8px;padding:.25rem .4rem;cursor:pointer;transition:all .15s;`;
+    btn.onclick = () => {
+      document.querySelectorAll('#emoji-picker button').forEach(b => b.style.borderColor='var(--border)');
+      btn.style.borderColor = 'var(--accent)';
+      chosen = em;
+    };
+    if (em === chosen) btn.style.borderColor = 'var(--accent)';
+    ep.appendChild(btn);
+  });
+  pendingGame._emoji = () => chosen;
+  document.getElementById('name-modal').classList.add('open');
+  inp.focus(); inp.select();
+}
+
+function closeModal() {
+  document.getElementById('name-modal').classList.remove('open');
+  pendingGame = null;
+}
+
+document.getElementById('game-name-input').addEventListener('keydown', e => { if(e.key==='Enter') confirmSave(); });
+
+function confirmSave() {
+  if (!pendingGame) return;
+  const name = document.getElementById('game-name-input').value.trim() || 'Untitled Game';
+  const emoji = pendingGame._emoji ? pendingGame._emoji() : '🎮';
+  const game = {
+    id: uid(),
+    name,
+    emoji,
+    type: pendingGame.type,
+    filename: pendingGame.filename || '',
+    added: Date.now(),
+    content:  pendingGame.content  || null,
+    embedUrl: pendingGame.embedUrl || null,
+    meta:     pendingGame.meta     || null,
+  };
+  games.unshift(game);
+  saveGames();
+  closeModal();
+  toast(`"${name}" saved to library!`, 'success', emoji);
+  showView('library');
+}
+
+/* ── LIBRARY ── */
+function renderLibrary() {
+  const q   = (document.getElementById('search')?.value || '').toLowerCase();
+  const filtered = games.filter(g => g.name.toLowerCase().includes(q));
+  document.getElementById('game-count').textContent = games.length;
+  const grid = document.getElementById('game-grid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">${games.length?'🔍':'🎮'}</div><p>${games.length?'No games match your search.':'No games yet! Upload a file or load a demo.'}</p></div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(g => `
+    <div class="game-card" onclick="playGame('${g.id}')">
+      <div class="card-thumb">
+        <span style="font-size:3.5rem;filter:drop-shadow(0 0 12px rgba(255,255,255,.3))">${g.emoji}</span>
+        <span class="type-tag">${g.type.toUpperCase()}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">${g.name}</div>
+        <div class="card-meta">📅 ${fmtDate(g.added)} · ${g.filename || g.embedUrl || ''}</div>
+        <div class="card-actions">
+          <button class="play-btn" onclick="event.stopPropagation();playGame('${g.id}')">▶ Play</button>
+          <button class="del-btn"  onclick="event.stopPropagation();deleteGame('${g.id}')">🗑 Delete</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ── PLAY ── */
+function playGame(id) {
+  const g = games.find(x => x.id === id);
+  if (!g) return;
+
+  document.getElementById('player-title').textContent = g.emoji + ' ' + g.name;
+  document.getElementById('info-name').textContent = g.name;
+  document.getElementById('info-type').textContent = g.type.toUpperCase();
+  document.getElementById('info-date').textContent = fmtDate(g.added);
+
+  const frame = document.getElementById('game-frame');
+  frame._game = g;
+
+  if (g.type === 'html') {
+    frame.srcdoc = g.content;
+    frame.src    = '';
+  } else if (g.type === 'js') {
+    frame.srcdoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>*{margin:0;padding:0;background:#000}canvas{display:block}</style></head><body><script>${g.content}<\/script></body></html>`;
+    frame.src = '';
+  } else if (g.embedUrl) {
+    frame.src    = g.embedUrl;
+    frame.srcdoc = '';
+  } else if (['hex','uf2'].includes(g.type)) {
+    // Show download + link to emulator
+    frame.srcdoc = `<!DOCTYPE html><html><body style="background:#0d0d1a;color:#e2e8f0;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:1.5rem;text-align:center;padding:2rem">
+      <div style="font-size:4rem">🤖</div>
+      <h2>MakeCode Device File</h2>
+      <p style="color:#94a3b8;max-width:400px">This is a <strong>.${g.type}</strong> file for a hardware device. Open the online emulator and load the file there.</p>
+      <a href="https://makecode.microbit.org/" target="_blank" style="background:#7c3aed;color:#fff;padding:.8rem 1.6rem;border-radius:10px;text-decoration:none;font-weight:700">Open micro:bit Simulator →</a>
+      <a href="https://arcade.makecode.com/" target="_blank" style="background:#06b6d4;color:#fff;padding:.8rem 1.6rem;border-radius:10px;text-decoration:none;font-weight:700">Open MakeCode Arcade →</a>
+    </body></html>`;
+    frame.src = '';
+  } else if (g.type === 'json' || g.type === 'ts') {
+    frame.srcdoc = `<!DOCTYPE html><html><body style="background:#0d0d1a;color:#e2e8f0;font-family:monospace;padding:2rem;overflow:auto"><h2 style="font-family:sans-serif;margin-bottom:1rem;color:#7c3aed">📄 ${g.name}</h2><pre style="background:#13132b;padding:1.5rem;border-radius:12px;border:1px solid #2a2a55;white-space:pre-wrap;font-size:.85rem;line-height:1.5">${escapeHTML(g.content)}</pre></body></html>`;
+    frame.src = '';
+  } else {
+    frame.srcdoc = `<body style="background:#000;display:flex;align-items:center;justify-content:center;height:100vh"><p style="color:#fff">Unable to preview this file type.</p></body>`;
+    frame.src = '';
+  }
+
+  showView('player');
+}
+
+function reloadFrame() {
+  const f = document.getElementById('game-frame');
+  const g = f._game;
+  if (g) playGame(g.id);
+}
+
+function fullscreenFrame() {
+  const f = document.getElementById('game-frame');
+  if (f.requestFullscreen) f.requestFullscreen();
+  else if (f.webkitRequestFullscreen) f.webkitRequestFullscreen();
+}
+
+/* ── DELETE ── */
+function deleteGame(id) {
+  const g = games.find(x => x.id === id);
+  if (!g) return;
+  if (!confirm(`Delete "${g.name}"?`)) return;
+  games = games.filter(x => x.id !== id);
+  saveGames();
+  renderLibrary();
+  toast(`"${g.name}" deleted`, 'info', '🗑️');
+}
+
+/* ── UTILS ── */
+function escapeHTML(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BUILT-IN DEMO GAMES (self-contained HTML5 Canvas)
+══════════════════════════════════════════════════════════════ */
+
+function snakeHTML() {
+return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Snake</title>
+<style>*{margin:0;padding:0;background:#0a0a0a}canvas{display:block;margin:auto}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:8px}
+p{color:#7c3aed;font:700 14px sans-serif;letter-spacing:.05em}</style></head>
+<body><p>🐍 SNAKE — Arrow Keys or WASD</p><canvas id="c" width="400" height="400"></canvas>
+<p id="sc">Score: 0</p>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d'),S=20,W=20,H=20;
+let snake=[{x:10,y:10}],dir={x:1,y:0},food={x:5,y:5},score=0,alive=true,nd={x:1,y:0};
+function rFood(){food={x:Math.floor(Math.random()*W),y:Math.floor(Math.random()*H)};}
+document.addEventListener('keydown',e=>{
+  if(['ArrowLeft','a','A'].includes(e.key)&&dir.x!==1) nd={x:-1,y:0};
+  if(['ArrowRight','d','D'].includes(e.key)&&dir.x!==-1) nd={x:1,y:0};
+  if(['ArrowUp','w','W'].includes(e.key)&&dir.y!==1) nd={x:0,y:-1};
+  if(['ArrowDown','s','S'].includes(e.key)&&dir.y!==-1) nd={x:0,y:1};
+  if(!alive&&e.key===' '){snake=[{x:10,y:10}];dir={x:1,y:0};nd={x:1,y:0};score=0;alive=true;rFood();}
+  e.preventDefault();
+});
+function draw(){
+  ctx.fillStyle='#0a0a0a';ctx.fillRect(0,0,400,400);
+  // Grid
+  ctx.strokeStyle='#111';ctx.lineWidth=.5;
+  for(let i=0;i<=W;i++){ctx.beginPath();ctx.moveTo(i*S,0);ctx.lineTo(i*S,400);ctx.stroke();}
+  for(let i=0;i<=H;i++){ctx.beginPath();ctx.moveTo(0,i*S);ctx.lineTo(400,i*S);ctx.stroke();}
+  // Food
+  ctx.fillStyle='#ef4444';ctx.shadowColor='#ef4444';ctx.shadowBlur=10;
+  ctx.fillRect(food.x*S+2,food.y*S+2,S-4,S-4);ctx.shadowBlur=0;
+  // Snake
+  snake.forEach((seg,i)=>{
+    const t=1-i/snake.length;
+    ctx.fillStyle=\`hsl(\${270+t*40},80%,\${40+t*25}%)\`;
+    ctx.fillRect(seg.x*S+1,seg.y*S+1,S-2,S-2);
+  });
+  if(!alive){
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,400,400);
+    ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';
+    ctx.fillText('GAME OVER',200,180);
+    ctx.font='16px sans-serif';ctx.fillStyle='#94a3b8';
+    ctx.fillText('Score: '+score,200,210);
+    ctx.fillText('Press SPACE to restart',200,240);
+  }
+}
+function update(){
+  if(!alive)return;
+  dir=nd;
+  const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  if(head.x<0||head.x>=W||head.y<0||head.y>=H){alive=false;return;}
+  if(snake.some(s=>s.x===head.x&&s.y===head.y)){alive=false;return;}
+  snake.unshift(head);
+  if(head.x===food.x&&head.y===food.y){score++;document.getElementById('sc').textContent='Score: '+score;rFood();}
+  else snake.pop();
+}
+setInterval(()=>{update();draw();},120);
+rFood();draw();
+<\/script></body></html>`;
+}
+
+function breakoutHTML() {
+return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Breakout</title>
+<style>*{margin:0;padding:0;background:#0a0a0a}canvas{display:block;margin:auto}body{display:flex;align-items:center;justify-content:center;height:100vh}</style></head>
+<body><canvas id="c" width="480" height="500"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let bx=220,bw=80,by=460,br=8,dx=3,dy=-3,score=0,lives=3,running=true;
+const ROWS=5,COLS=8,BW=50,BH=16,PAD=4;
+const colors=['#7c3aed','#06b6d4','#10b981','#f59e0b','#ef4444'];
+let bricks=[];
+function init(){bricks=[];for(let r=0;r<ROWS;r++)for(let c2=0;c2<COLS;c2++)bricks.push({x:10+c2*(BW+PAD),y:50+r*(BH+PAD),alive:true,color:colors[r]});}
+init();
+const keys={};
+document.addEventListener('keydown',e=>{keys[e.key]=true;if(!running&&e.key===' '){init();bx=220;by=460;dx=3;dy=-3;score=0;lives=3;running=true;}});
+document.addEventListener('keyup',e=>keys[e.key]=false);
+c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();bx=Math.max(0,Math.min(400,e.clientX-r.left-bw/2));});
+function draw(){
+  ctx.fillStyle='#0a0a0a';ctx.fillRect(0,0,480,500);
+  bricks.forEach(b=>{if(!b.alive)return;ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=6;ctx.fillRect(b.x,b.y,BW,BH);ctx.shadowBlur=0;});
+  // Paddle
+  ctx.fillStyle='#7c3aed';ctx.shadowColor='#7c3aed';ctx.shadowBlur=12;
+  ctx.beginPath();ctx.roundRect(bx,by,bw,10,5);ctx.fill();ctx.shadowBlur=0;
+  // Ball
+  ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=10;
+  ctx.beginPath();ctx.arc(br,br,br,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  // HUD
+  ctx.fillStyle='#e2e8f0';ctx.font='14px sans-serif';ctx.textAlign='left';
+  ctx.fillText('Score: '+score,10,30);ctx.textAlign='right';ctx.fillText('Lives: '+lives,470,30);
+  if(!running){
+    ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(0,0,480,500);
+    ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';
+    const won=bricks.every(b=>!b.alive);
+    ctx.fillText(won?'YOU WIN! 🏆':'GAME OVER',240,220);
+    ctx.font='16px sans-serif';ctx.fillStyle='#94a3b8';
+    ctx.fillText('Score: '+score+' | Press SPACE',240,255);
+  }
+}
+function update(){
+  if(!running)return;
+  if(keys['ArrowLeft']||keys['a']||keys['A'])bx=Math.max(0,bx-5);
+  if(keys['ArrowRight']||keys['d']||keys['D'])bx=Math.min(480-bw,bx+5);
+  br+=dx; let y2=by+dy;
+  if(br<8||br>472)dx=-dx;
+  if(y2<8)dy=-dy;
+  if(br>bx&&br<bx+bw&&y2+8>=by&&y2<=by+10){dy=-dy;y2=by-8;}
+  if(y2>500){lives--;if(lives<=0){running=false;}else{br=240;y2=300;dx=3;dy=-3;}}
+  by=y2+8<500?y2:by;
+  bricks.forEach(b=>{if(!b.alive)return;if(br+8>b.x&&br-8<b.x+BW&&y2+8>b.y&&y2-8<b.y+BH){b.alive=false;dy=-dy;score+=10;}});
+  if(bricks.every(b=>!b.alive))running=false;
+}
+function loop(){update();draw();requestAnimationFrame(loop);}
+loop();
+<\/script></body></html>`;
+}
+
+function pongHTML() {
+return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pong</title>
+<style>*{margin:0;padding:0;background:#000}canvas{display:block;margin:auto}body{display:flex;align-items:center;justify-content:center;height:100vh}</style></head>
+<body><canvas id="c" width="600" height="400"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let p1={y:170,s:0},p2={y:170,s:0};
+let bx=300,by=200,bdx=4,bdy=3;
+const PH=60,PW=12,BR=8;
+const keys={};
+document.addEventListener('keydown',e=>{keys[e.key]=true;});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+function update(){
+  if(keys['w']||keys['W'])p1.y=Math.max(0,p1.y-5);
+  if(keys['s']||keys['S'])p1.y=Math.min(400-PH,p1.y+5);
+  // AI
+  if(by>p2.y+PH/2)p2.y=Math.min(400-PH,p2.y+4);
+  else p2.y=Math.max(0,p2.y-4);
+  bx+=bdx;by+=bdy;
+  if(by<=BR||by>=400-BR)bdy=-bdy;
+  // P1 paddle
+  if(bx-BR<=20+PW&&by>=p1.y&&by<=p1.y+PH){bdx=Math.abs(bdx);bdy+=(by-p1.y-PH/2)*.1;}
+  // P2 paddle
+  if(bx+BR>=580-PW&&by>=p2.y&&by<=p2.y+PH){bdx=-Math.abs(bdx);bdy+=(by-p2.y-PH/2)*.1;}
+  bdy=Math.max(-6,Math.min(6,bdy));
+  if(bx<0){p2.s++;reset();}
+  if(bx>600){p1.s++;reset();}
+}
+function reset(){bx=300;by=200;bdx=(Math.random()>.5?1:-1)*4;bdy=(Math.random()>.5?1:-1)*3;}
+function draw(){
+  ctx.fillStyle='#000';ctx.fillRect(0,0,600,400);
+  ctx.setLineDash([10,10]);ctx.strokeStyle='#333';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(300,0);ctx.lineTo(300,400);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#7c3aed';ctx.fillRect(20,p1.y,PW,PH);
+  ctx.fillStyle='#06b6d4';ctx.fillRect(568,p2.y,PW,PH);
+  ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=12;
+  ctx.beginPath();ctx.arc(bx,by,BR,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.font='bold 40px monospace';ctx.textAlign='center';ctx.fillStyle='#e2e8f0';
+  ctx.fillText(p1.s,150,50);ctx.fillText(p2.s,450,50);
+  ctx.font='11px sans-serif';ctx.fillStyle='#94a3b8';
+  ctx.fillText('W/S to move · AI opponent',300,390);
+}
+setInterval(()=>{update();draw();},16);
+<\/script></body></html>`;
+}
+
+function tetrisHTML() {
+return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Tetris</title>
+<style>*{margin:0;padding:0}body{background:#0a0a0a;display:flex;align-items:center;justify-content:center;height:100vh;gap:20px}
+canvas{border:2px solid #2a2a55;border-radius:8px}#info{color:#e2e8f0;font:14px sans-serif;width:100px}</style></head>
+<body><canvas id="c" width="200" height="400"></canvas>
+<div id="info"><div style="color:#7c3aed;font-weight:700;font-size:16px;margin-bottom:12px">🧩 TETRIS</div>
+<div>Score</div><div id="sc" style="font-size:24px;font-weight:700;color:#06b6d4;margin-bottom:10px">0</div>
+<div>Lines</div><div id="ln" style="font-size:18px;font-weight:700;margin-bottom:10px">0</div>
+<div>Level</div><div id="lv" style="font-size:18px;font-weight:700;margin-bottom:16px">1</div>
+<div style="color:#94a3b8;font-size:11px;line-height:1.8">← → Move<br>↑ Rotate<br>↓ Soft Drop<br>Space Hard Drop</div></div>
+<script>
+const W=10,H=20,S=20;
+const PIECES=[
+  {s:[[1,1,1,1]],c:'#06b6d4'},
+  {s:[[1,0],[1,0],[1,1]],c:'#f59e0b'},
+  {s:[[0,1],[0,1],[1,1]],c:'#7c3aed'},
+  {s:[[1,1],[1,1]],c:'#fbbf24'},
+  {s:[[0,1,1],[1,1,0]],c:'#10b981'},
+  {s:[[1,1,0],[0,1,1]],c:'#ef4444'},
+  {s:[[1,1,1],[0,1,0]],c:'#a855f7'}
+];
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let board=Array.from({length:H},()=>Array(W).fill(0));
+let cur,cx,cy,score=0,lines=0,level=1,interval=500,timer,over=false;
+function newPiece(){const p=PIECES[Math.floor(Math.random()*PIECES.length)];cur={s:p.s,c:p.c};cx=Math.floor((W-p.s[0].length)/2);cy=0;if(collide())over=true;}
+function collide(ox=0,oy=0,shape=cur.s){return shape.some((row,r)=>row.some((v,col)=>v&&(board[r+cy+oy]?.[col+cx+ox])!==0&&(board[r+cy+oy]?.[col+cx+ox])!==undefined||(r+cy+oy>=H)||(col+cx+ox<0)||(col+cx+ox>=W)));}
+function place(){cur.s.forEach((row,r)=>row.forEach((v,col)=>{if(v)board[r+cy][col+cx]=cur.c;}));clear();newPiece();}
+function clear(){let n=0;board=board.filter(r=>{if(r.some(v=>!v))return true;n++;return false;});while(n--){board.unshift(Array(W).fill(0));}score+=n===1?100:n===2?300:n===3?500:n===4?800*level:0;lines+=n;level=1+Math.floor(lines/10);interval=Math.max(100,500-level*40);clearInterval(timer);timer=setInterval(drop,interval);document.getElementById('sc').textContent=score;document.getElementById('ln').textContent=lines;document.getElementById('lv').textContent=level;}
+function rotate(){const s=cur.s[0].map((_,i)=>cur.s.map(r=>r[i]).reverse());if(!collide(0,0,s))cur.s=s;}
+function drop(){if(!over){if(collide(0,1))place();else cy++;draw();}}
+document.addEventListener('keydown',e=>{
+  if(over&&e.key===' '){board=Array.from({length:H},()=>Array(W).fill(0));score=0;lines=0;level=1;interval=500;over=false;newPiece();clearInterval(timer);timer=setInterval(drop,500);return;}
+  if(e.key==='ArrowLeft'&&!collide(-1,0))cx--;
+  if(e.key==='ArrowRight'&&!collide(1,0))cx++;
+  if(e.key==='ArrowDown')drop();
+  if(e.key==='ArrowUp')rotate();
+  if(e.key===' '){while(!collide(0,1))cy++;place();}
+  e.preventDefault();draw();
+});
+function draw(){
+  ctx.fillStyle='#0a0a0a';ctx.fillRect(0,0,200,400);
+  ctx.strokeStyle='#111';ctx.lineWidth=.5;
+  for(let r=0;r<H;r++)for(let col=0;col<W;col++){ctx.strokeRect(col*S,r*S,S,S);}
+  board.forEach((row,r)=>row.forEach((v,col)=>{if(v){ctx.fillStyle=v;ctx.fillRect(col*S+1,r*S+1,S-2,S-2);}}));
+  if(cur){cur.s.forEach((row,r)=>row.forEach((v,col)=>{if(v){ctx.fillStyle=cur.c;ctx.shadowColor=cur.c;ctx.shadowBlur=8;ctx.fillRect((col+cx)*S+1,(r+cy)*S+1,S-2,S-2);ctx.shadowBlur=0;}}));}
+  if(over){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(0,0,200,400);ctx.fillStyle='#fff';ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.fillText('GAME OVER',100,190);ctx.font='13px sans-serif';ctx.fillStyle='#94a3b8';ctx.fillText('Space to restart',100,215);}
+}
+newPiece();timer=setInterval(drop,interval);draw();
+<\/script></body></html>`;
+}
+
+function flappyHTML() {
+return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Flappy Bird</title>
+<style>*{margin:0;padding:0}body{background:#000;display:flex;align-items:center;justify-content:center;height:100vh}</style></head>
+<body><canvas id="c" width="320" height="480"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let bird={y:200,vy:0},pipes=[],score=0,best=0,state='idle',frame=0;
+const G=.45,JUMP=-.9*6,PW=52,GAP=140,SPD=2.2;
+function addPipe(){const h=80+Math.random()*160;pipes.push({x:340,top:h,btm:h+GAP});}
+function reset(){bird={y:200,vy:0};pipes=[];score=0;frame=0;addPipe();}
+function jump(){if(state==='idle'||state==='dead'){reset();state='play';}bird.vy=JUMP;}
+document.addEventListener('keydown',e=>{if(e.code==='Space'||e.key===' ')jump();e.preventDefault();});
+c.addEventListener('click',jump);
+function update(){
+  if(state!=='play')return;
+  frame++;
+  bird.vy+=G;bird.y+=bird.vy;
+  if(frame%90===0)addPipe();
+  pipes.forEach(p=>p.x-=SPD);
+  pipes=pipes.filter(p=>p.x>-PW);
+  pipes.forEach(p=>{
+    if(320/2+12>p.x&&320/2-12<p.x+PW&&(bird.y-12<p.top||bird.y+12>p.btm)){state='dead';best=Math.max(best,score);}
+    if(p.x+PW===Math.round(320/2))score++;
+  });
+  if(bird.y>480||bird.y<0){state='dead';best=Math.max(best,score);}
+}
+function draw(){
+  // Sky gradient
+  const g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,'#1e3a5f');g.addColorStop(1,'#0f2940');
+  ctx.fillStyle=g;ctx.fillRect(0,0,320,480);
+  // Ground
+  ctx.fillStyle='#2d6a4f';ctx.fillRect(0,440,320,40);
+  ctx.fillStyle='#1b4332';ctx.fillRect(0,440,320,8);
+  // Pipes
+  pipes.forEach(p=>{
+    ctx.fillStyle='#10b981';
+    ctx.fillRect(p.x,0,PW,p.top);ctx.fillRect(p.x,p.btm,PW,480-p.btm);
+    ctx.fillStyle='#059669';
+    ctx.fillRect(p.x-4,p.top-20,PW+8,20);ctx.fillRect(p.x-4,p.btm,PW+8,20);
+  });
+  // Bird
+  ctx.save();ctx.translate(160,bird.y);ctx.rotate(Math.min(Math.PI/4,bird.vy*.05));
+  ctx.fillStyle='#fbbf24';ctx.shadowColor='#fbbf24';ctx.shadowBlur=10;
+  ctx.beginPath();ctx.ellipse(0,0,14,10,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(5,-3,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1e3a5f';ctx.beginPath();ctx.arc(7,-4,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#ef4444';ctx.beginPath();ctx.moveTo(14,2);ctx.lineTo(20,0);ctx.lineTo(14,-2);ctx.fill();
+  ctx.shadowBlur=0;ctx.restore();
+  // HUD
+  ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=4;
+  ctx.fillText(score,160,60);ctx.shadowBlur=0;
+  if(state==='idle'||state==='dead'){
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,320,480);
+    ctx.fillStyle='#fff';ctx.font='bold 26px sans-serif';ctx.fillText(state==='idle'?'🐦 Flappy Bird':'Game Over!',160,180);
+    if(state==='dead'){ctx.font='18px sans-serif';ctx.fillStyle='#fbbf24';ctx.fillText('Score: '+score+' | Best: '+best,160,215);}
+    ctx.font='15px sans-serif';ctx.fillStyle='#94a3b8';ctx.fillText('Tap / Space to '+(state==='idle'?'Start':'Restart'),160,255);
+  }
+}
+function loop(){update();draw();requestAnimationFrame(loop);}
+loop();
+<\/script></body></html>`;
+}
+
+/* ── INIT ── */
+renderLibrary();
+</script>
+</body>
+</html>
